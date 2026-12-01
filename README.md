@@ -1,30 +1,37 @@
 # MineFarm — Farm Builder (constructor de granjas)
 
-Mod de Minecraft Java **1.21.1** para **Fabric** y **NeoForge** que construye automáticamente granjas de farmeo a partir de planos.
+Mod de Minecraft Java **1.21.1** para **Fabric** y **NeoForge** que construye automáticamente granjas de farmeo.
+Eliges la granja en un libro, ves una vista previa en fantasma y un **minion constructor** la levanta bloque a bloque
+con los materiales de tu cofre.
 
-## Objetivo
-Que cualquier jugador pueda levantar granjas automáticas funcionales (redstone incluida) sin conocer el diseño:
-elige un plano y un tamaño, lo apunta y un bloque constructor levanta la granja poco a poco, gastando materiales de un cofre.
+![Todas las granjas](docs/img/00_todas.jpg)
 
-## Cómo se juega
-1. Fabrica un **Constructor de granjas** (hierro, pistón, redstone, mesa de trabajo, observador) y un **plano**
-   (2 papeles + redstone + el producto de la granja: caña, rodaja de sandía, calabaza, kelp, bambú, huevo, lingote de hierro,
-   carne podrida, pepita de oro o perla de ender).
-2. **Clic derecho al aire** con el plano: cambia el tamaño (pequeña / mediana / grande). La descripción del plano muestra
-   el tamaño elegido y la producción estimada por hora.
-3. **Agachado + clic derecho** en un bloque: tamaño, producción, dónde construirla, lista de materiales, mobs necesarios y
-   contorno de la granja con partículas.
-4. **Clic derecho** en el suelo: se coloca el constructor ahí, y la granja crece **hacia donde miras**.
-5. Pon un **cofre con los materiales** pegado al constructor. Va despejando la zona y colocando bloques (5 por segundo).
-   Si falta algo, se pausa: haz clic derecho en el constructor para ver qué necesita.
+📖 **[Guía de granjas con fotos y explicaciones](docs/GUIA.md)**: cómo se construye y cómo funciona cada una.
+
+| Menú del libro | Vista previa | Minion construyendo |
+|---|---|---|
+| ![Libro de granjas](docs/img/libro_de_granjas.jpg) | ![Vista previa](docs/img/vista_previa.jpg) | ![Minion](docs/img/minion_construyendo.jpg) |
+
+## Cómo se juega (supervivencia)
+1. Fabrica un **Libro de granjas** (libro + redstone + lingote de hierro), un **Constructor de granjas** (hierro, pistón,
+   redstone, mesa de trabajo, observador) y un **Cofre de obra** (4 tablas, 4 lingotes de hierro y un cofre).
+2. **Clic derecho al aire con el libro**: menú con todas las granjas y sus tamaños (pequeña / mediana / grande), con
+   producción por hora, dónde construirla, materiales y mobs necesarios. Elige una y pulsa **Elegir**.
+3. Coloca el constructor y haz **clic derecho sobre él con el libro**: la granja queda asignada y crece **hacia donde
+   miras**. Agachado + clic derecho: materiales y contorno de la granja con partículas.
+4. Aparece la **vista previa**: la granja en fantasma (bloques azulados translúcidos) y un letrero encima del constructor
+   con el progreso y lo que falta.
+5. Pon el **cofre de obra** pegado al constructor con los materiales. El **minion** sale volando, lleva cada bloque hasta
+   su sitio y lo coloca; el fantasma se va rellenando.
    - El **agua** no se gasta (es renovable): basta con tener un cubo de agua en el cofre. La **lava** sí se gasta.
-   - **Mobs** (aldeanos, zombi, gallinas, endermite): tráelos a menos de 8 bloques del constructor y él los coloca en su sitio.
-6. Al terminar, el constructor desaparece y te devuelve su ítem. En **creativo** la obra es gratis, instantánea y los mobs se generan solos.
+   - **Mobs** (aldeanos, zombi, gallinas, endermite): tráelos a menos de 8 bloques del constructor y el minion los coloca.
+6. Al terminar, el minion desaparece y el constructor te devuelve su bloque. En **creativo** la obra es instantánea,
+   sin minion, y los mobs aparecen solos.
 
 Seguridad: el constructor **nunca destruye entidades de bloque** (cofres, hornos…) ni bloques más duros que el hierro.
-Si los hay en la zona, rechaza el plano e indica dónde están.
+Si los hay en la zona, rechaza la obra e indica dónde están.
 
-## Granjas (v0.3)
+## Granjas (v0.4)
 Producción estimada por hora. Cultivos: calculada con la mecánica de ticks aleatorios (randomTickSpeed 3).
 Mobs con aparición natural: **orientativa**. Depende mucho del entorno y no se puede medir en las pruebas (ver más abajo).
 
@@ -89,7 +96,7 @@ Arranca un servidor sin ventana y ejecuta 12 pruebas:
   y se comprueba la cadena entera: cebo, caída, muerte y botín. También que el huevo / el endermite siguen intactos.
 - **Granjero (zanahoria y trigo):** cultivos maduros; el granjero cosecha, replanta y la cosecha llega al cofre.
 - **Criadero:** los adultos crían, el bebé cae al foso y esa noche suelta su cama.
-- **Supervivencia:** el constructor gasta exactamente la lista de materiales y no gasta el cubo de agua.
+- **Supervivencia:** el minion construye la granja desde el cofre de obra, gasta exactamente la lista de materiales (no el cubo de agua) y desaparece al terminar.
 - **Catálogo:** los 39 tamaños generan plantilla, plan y lista de materiales válidos.
 
 Resultado actual: **15/15 en 5 rondas seguidas**. Las pruebas están en `fabric/src/gametest` y no se incluyen en el JAR.
@@ -118,7 +125,7 @@ Requiere JDK 21. La primera vez Gradle descarga Minecraft, los mapeos y las depe
 ```
 gradlew build
 ```
-Resultado: `fabric/build/libs/farmbuilder-fabric-1.21.1-0.3.0.jar` y `neoforge/build/libs/farmbuilder-neoforge-1.21.1-0.3.0.jar`.
+Resultado: `fabric/build/libs/farmbuilder-fabric-1.21.1-0.4.0.jar` y `neoforge/build/libs/farmbuilder-neoforge-1.21.1-0.4.0.jar`.
 
 ## Versiones (verificadas en los Maven oficiales el 2026-11-30)
 Fabric Loader 0.20.1 · Fabric API 0.116.18+1.21.1 · Loom 1.17.21 (última que funciona con Java 21) · NeoForge 21.1.268 · ModDevGradle 2.0.149.

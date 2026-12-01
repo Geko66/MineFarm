@@ -141,6 +141,52 @@ public final class FarmPlan {
 
     // ---------------------------------------------------------------- ejecución
 
+    /**
+     * Comprueba un paso SIN hacer nada: SKIPPED si no hay trabajo (ya está hecho), WAITING con el motivo si aún no se
+     * puede, DONE si está listo. Lo usa el minion: solo vuela cuando el paso está listo, y lo ejecuta al llegar.
+     */
+    public static Result check(ServerLevel level, BlockPos builderPos, Step step, boolean free) {
+        BlockState current = level.getBlockState(step.pos());
+        switch (step.kind()) {
+            case CLEAR -> {
+                if (current.isAir() || current == step.target()) return Result.SKIPPED;
+                if (!canClear(level, step.pos(), current)) {
+                    return Result.waiting(Component.translatable("farmbuilder.status.blocked", current.getBlock().getName(),
+                            step.pos().getX(), step.pos().getY(), step.pos().getZ()));
+                }
+                return Result.DONE;
+            }
+            case PLACE -> {
+                if (current == step.target()) return Result.SKIPPED;
+                if (current.is(step.target().getBlock()) && current.getBlock() instanceof CrossCollisionBlock) return Result.SKIPPED;
+                if (!current.isAir() && !current.canBeReplaced() && !canClear(level, step.pos(), current)) {
+                    return Result.waiting(Component.translatable("farmbuilder.status.blocked", current.getBlock().getName(),
+                            step.pos().getX(), step.pos().getY(), step.pos().getZ()));
+                }
+                if (!step.target().canSurvive(level, step.pos())) {
+                    return Result.waiting(Component.translatable("farmbuilder.status.support", step.target().getBlock().getName(),
+                            step.pos().getX(), step.pos().getY(), step.pos().getZ()));
+                }
+                if (!free) {
+                    if (step.target().is(Blocks.WATER)) {
+                        if (!has(level, builderPos, Items.WATER_BUCKET)) {
+                            return Result.waiting(Component.translatable("farmbuilder.status.missing", new ItemStack(Items.WATER_BUCKET).getHoverName()));
+                        }
+                    } else {
+                        ItemStack need = requiredItem(step.target());
+                        if (!need.isEmpty() && count(level, builderPos, need.getItem()) < 1) {
+                            return Result.waiting(Component.translatable("farmbuilder.status.missing", need.getHoverName()));
+                        }
+                    }
+                }
+                return Result.DONE;
+            }
+            default -> {
+                return Result.DONE;
+            }
+        }
+    }
+
     public static Result execute(ServerLevel level, BlockPos builderPos, Step step, boolean free) {
         return switch (step.kind()) {
             case CLEAR -> clear(level, step);

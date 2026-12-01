@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "farmbuilder:block/build_chest"
+    }
+  }
+}

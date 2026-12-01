@@ -20,12 +20,30 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
+    // Escaparate: construye todas las granjas en un mundo plano y hace las capturas de la documentación.
+    // Solo para desarrollo; no se incluye en el JAR del mod.
+    showcase {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
 }
 
 loom {
     mods {
         farmbuilder { sourceSet sourceSets.main }
         'farmbuilder-gametest' { sourceSet sourceSets.gametest }
+        'farmbuilder-showcase' { sourceSet sourceSets.showcase }
+    }
+    runs {
+        // gradlew :fabric:runShowcase  → abre el cliente, construye las granjas, hace las capturas y se cierra.
+        // Capturas en fabric/build/showcase/screenshots y datos en fabric/build/showcase/farms.json
+        showcase {
+            client()
+            name = 'Showcase'
+            source sourceSets.showcase
+            programArgs '--width', '1600', '--height', '900'
+            runDir 'build/showcase'
+        }
     }
     runs {
         // gradlew :fabric:runGametest  → servidor sin ventana que ejecuta los tests y se cierra

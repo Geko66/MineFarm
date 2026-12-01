@@ -27,7 +27,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -436,49 +435,52 @@ public class FarmGameTests implements FabricGameTest {
 
     // ------------------------------------------------------------------ supervivencia: consumo de materiales
 
-    /** En supervivencia, el constructor saca exactamente la lista de materiales; el cubo de agua no se gasta. */
-    @GameTest(template = BIG, batch = "survival", timeoutTicks = 3000)
-    public void survivalBuildConsumesMaterials(GameTestHelper helper) {
+    /**
+     * Supervivencia: el minion construye la granja con lo que hay en el cofre de obra, gasta exactamente la lista de
+     * materiales (el cubo de agua no se gasta) y desaparece al terminar.
+     */
+    @GameTest(template = BIG, batch = "survival", timeoutTicks = 12000)
+    public void survivalMinionBuildsFromBuildChest(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos builder = helper.absolutePos(new BlockPos(1, 1, 7));
         FarmTemplate template = FarmTemplates.get("sugar_cane_small");
 
-        List<ItemStack> stacks = new ArrayList<>();
+        BlockPos chestPos = builder.west();
+        level.setBlockAndUpdate(chestPos, ModContent.BUILD_CHEST.defaultBlockState());
+        Container chest = (Container) level.getBlockEntity(chestPos);
+        int slot = 0;
         for (Map.Entry<Item, Integer> e : FarmPlan.billOfMaterials(template).entrySet()) {
             int left = e.getValue();
             int max = new ItemStack(e.getKey()).getMaxStackSize();
             while (left > 0) {
                 int n = Math.min(left, max);
-                stacks.add(new ItemStack(e.getKey(), n));
+                chest.setItem(slot++, new ItemStack(e.getKey(), n));
                 left -= n;
             }
         }
-        BlockPos west = builder.west(), east = builder.east();
-        level.setBlockAndUpdate(west, Blocks.BARREL.defaultBlockState());
-        level.setBlockAndUpdate(east, Blocks.BARREL.defaultBlockState());
-        Container a = (BarrelBlockEntity) level.getBlockEntity(west);
-        Container c = (BarrelBlockEntity) level.getBlockEntity(east);
-        if (stacks.size() > a.getContainerSize() + c.getContainerSize()) helper.fail("la lista de materiales no cabe en dos barriles");
-        for (int i = 0; i < stacks.size(); i++) {
-            Container target = i < a.getContainerSize() ? a : c;
-            target.setItem(i < a.getContainerSize() ? i : i - a.getContainerSize(), stacks.get(i));
-        }
+        if (slot > chest.getContainerSize()) helper.fail("la lista de materiales no cabe en el cofre de obra");
 
         placeBuilder(level, builder, "sugar_cane_small", Direction.NORTH, false);
+        boolean[] minionSeen = {false};
+        helper.onEachTick(() -> {
+            if (!level.getEntitiesOfClass(com.farmbuilder.entity.MinionEntity.class, new AABB(builder).inflate(16)).isEmpty()) minionSeen[0] = true;
+        });
         helper.succeedWhen(() -> {
             if (level.getBlockState(builder).is(ModContent.FARM_BUILDER)) throw new GameTestAssertException("construyendo: " + status(level, builder));
+            if (!minionSeen[0]) helper.fail("la obra no la ha hecho el minion");
+            if (!level.getEntitiesOfClass(com.farmbuilder.entity.MinionEntity.class, new AABB(builder).inflate(16)).isEmpty()) {
+                throw new GameTestAssertException("el minion aún no se ha ido");
+            }
             int left = 0, waterBuckets = 0;
             StringBuilder leftovers = new StringBuilder();
-            for (Container box : List.of(a, c)) {
-                for (int i = 0; i < box.getContainerSize(); i++) {
-                    ItemStack s = box.getItem(i);
-                    if (s.is(Items.WATER_BUCKET)) waterBuckets += s.getCount();
-                    else if (!s.isEmpty()) { left += s.getCount(); leftovers.append(s.getCount()).append("x ").append(s.getItem()).append(' '); }
-                }
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                ItemStack st = chest.getItem(i);
+                if (st.is(Items.WATER_BUCKET)) waterBuckets += st.getCount();
+                else if (!st.isEmpty()) { left += st.getCount(); leftovers.append(st.getCount()).append("x ").append(st.getItem()).append(' '); }
             }
             if (left != 0) helper.fail("sobran " + left + " materiales: " + leftovers);
             if (waterBuckets != 1) helper.fail("el cubo de agua no debería gastarse (cubos de agua: " + waterBuckets + ")");
-            FarmBuilder.LOGGER.info("[GameTest] supervivencia: lista de materiales consumida exactamente; el cubo de agua sigue ahí");
+            FarmBuilder.LOGGER.info("[GameTest] supervivencia: el minion ha construido la granja; materiales gastados exactamente");
         });
     }
 

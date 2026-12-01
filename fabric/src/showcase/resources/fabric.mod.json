@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "farmbuilder-showcase",
+  "version": "0.0.0",
+  "name": "Farm Builder Showcase",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.farmbuilder.fabric.showcase.Showcase"]
+  },
+  "depends": { "farmbuilder": "*", "fabric-api": "*" }
+}

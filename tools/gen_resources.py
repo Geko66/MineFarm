@@ -92,19 +92,47 @@ RATES = {
     "enderman_large": ("indicative ~4,000 pearls/h (49x49)", "orientativo ~4.000 perlas/h (49×49)"),
 }
 
+NEW = {
+    "item.farmbuilder.farm_book": ("Farm Book", "Libro de granjas"),
+    "block.farmbuilder.build_chest": ("Build Chest", "Cofre de obra"),
+    "entity.farmbuilder.minion": ("Builder Minion", "Minion constructor"),
+    "farmbuilder.book.title": ("Farm Book", "Libro de granjas"),
+    "farmbuilder.book.choose": ("Choose", "Elegir"),
+    "farmbuilder.book.rate": ("Output: %s", "Producción: %s"),
+    "farmbuilder.book.dims": ("Size: %s × %s × %s blocks", "Medidas: %s × %s × %s bloques"),
+    "farmbuilder.book.materials": ("Materials:", "Materiales:"),
+    "farmbuilder.book.mobs": ("Mobs to bring: %s", "Mobs que hay que traer: %s"),
+    "farmbuilder.book.hint": ("Choose a farm and a size, then right-click a Farm Builder with the book.",
+                              "Elige granja y tamaño; luego, clic derecho con el libro sobre un constructor."),
+    "farmbuilder.msg.selected": ("Farm chosen: %s", "Granja elegida: %s"),
+    "farmbuilder.msg.choose_first": ("First choose a farm in the book (right-click the air).",
+                                     "Primero elige una granja en el libro (clic derecho al aire)."),
+    "farmbuilder.msg.already_building": ("This Farm Builder is already building.", "Este constructor ya está en obras."),
+    "farmbuilder.msg.placed": ("%s planned. Put a Build Chest with the materials next to the Farm Builder: the minion will start.",
+                               "Obra de %s preparada. Pon un cofre de obra con los materiales junto al constructor: el minion empezará."),
+    "farmbuilder.status.no_farm": ("Right-click with a Farm Book to choose what to build",
+                                   "Clic derecho con un libro de granjas para elegir qué construir"),
+    "farmbuilder.tooltip.selected": ("Farm: %s", "Granja: %s"),
+    "farmbuilder.tooltip.none_selected": ("No farm chosen yet", "Aún no has elegido granja"),
+    "farmbuilder.tooltip.book.open": ("Right-click the air: choose farm and size", "Clic derecho al aire: elegir granja y tamaño"),
+    "farmbuilder.tooltip.book.assign": ("Right-click a Farm Builder: start building the way you face",
+                                        "Clic derecho en un constructor: empezar la obra hacia donde miras"),
+    "farmbuilder.tooltip.book.info": ("Sneak + right-click a Farm Builder: materials and outline",
+                                      "Agachado + clic derecho en un constructor: materiales y contorno"),
+}
+
+OBSOLETE_PREFIXES = ("item.farmbuilder.blueprint_", "farmbuilder.tooltip.blueprint", "farmbuilder.msg.size", "farmbuilder.tooltip.size")
+
 COMMON = {
     "farmbuilder.farm_sized": ("%s (%s)", "%s (%s)"),
     "farmbuilder.size.small": ("small", "pequeña"),
     "farmbuilder.size.medium": ("medium", "mediana"),
     "farmbuilder.size.large": ("large", "grande"),
-    "farmbuilder.msg.size": ("%s: %s x %s x %s, %s", "%s: %s × %s × %s, %s"),
     "farmbuilder.msg.rate": ("Estimated output: %s (randomTickSpeed 3; mob farms depend on the surroundings)",
                              "Producción estimada: %s (randomTickSpeed 3; las de mobs dependen del entorno)"),
     "farmbuilder.msg.mob": (" - %s x %s: bring them within %s blocks of the builder (spawned for free in creative)",
                             " - %s x %s: tráelos a menos de %s bloques del constructor (en creativo se generan solos)"),
-    "farmbuilder.tooltip.size": ("Size: %s", "Tamaño: %s"),
     "farmbuilder.tooltip.rate": ("Output: %s", "Producción: %s"),
-    "farmbuilder.tooltip.blueprint.size": ("Right-click the air: change size", "Clic derecho al aire: cambiar tamaño"),
     "farmbuilder.mob.farmer": ("villager (unemployed or farmer)", "aldeano (sin profesión o granjero)"),
     "farmbuilder.status.bring": ("bring a %s within %s blocks of the builder", "trae un %s a menos de %s bloques del constructor"),
     "farmbuilder.msg.wrong_dimension.nether": ("Note: this farm only works in the Nether.", "Ojo: esta granja solo funciona en el Nether."),
@@ -114,6 +142,11 @@ COMMON = {
 }
 
 
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     for lang, idx in (("en_us", 0), ("es_es", 1)):
         path = ASSETS / f"lang/{lang}.json"
@@ -121,26 +154,42 @@ def main():
         # Se conservan las claves base; los nombres de planos y granjas se regeneran desde TYPES.
         out = {k: v for k, v in old.items()
                if not k.startswith(("item.farmbuilder.blueprint_", "farmbuilder.farm.", "farmbuilder.where.", "farmbuilder.rate."))}
+        out = {k: v for k, v in out.items() if not k.startswith(OBSOLETE_PREFIXES)}
         for t, (en, es, _key, where_en, where_es) in TYPES.items():
             name = (en, es)[idx]
-            out[f"item.farmbuilder.blueprint_{t}"] = ("Blueprint: " if idx == 0 else "Plano: ") + name
             out[f"farmbuilder.farm.{t}"] = name
             out[f"farmbuilder.where.{t}"] = (where_en, where_es)[idx]
         for t, v in RATES.items():
             out[f"farmbuilder.rate.{t}"] = v[idx]
-        for k, v in COMMON.items():
+        for k, v in list(COMMON.items()) + list(NEW.items()):
             out[k] = v[idx]
         path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     RECIPES.mkdir(parents=True, exist_ok=True)
-    for t, (_en, _es, key, _we, _ws) in TYPES.items():
-        (ASSETS / f"models/item/blueprint_{t}.json").write_text(json.dumps(
-            {"parent": "minecraft:item/generated", "textures": {"layer0": f"farmbuilder:item/blueprint_{t}"}}, indent=2) + "\n")
-        (RECIPES / f"blueprint_{t}.json").write_text(json.dumps({
-            "type": "minecraft:crafting_shapeless", "category": "misc",
-            "ingredients": [{"item": "minecraft:paper"}, {"item": "minecraft:paper"}, {"item": "minecraft:redstone"}, {"item": key}],
-            "result": {"id": f"farmbuilder:blueprint_{t}", "count": 1}}, indent=2) + "\n")
-    print("recursos generados:", len(TYPES), "tipos,", len(RATES), "tamaños")
+    # Los planos de cada granja se sustituyeron por el libro de granjas (v0.4): se retiran sus recursos.
+    for t in TYPES:
+        for old in (ASSETS / f"models/item/blueprint_{t}.json", RECIPES / f"blueprint_{t}.json",
+                    ASSETS / f"textures/item/blueprint_{t}.png"):
+            if old.exists():
+                old.unlink()
+    write_json(RECIPES / "farm_book.json", {
+        "type": "minecraft:crafting_shapeless", "category": "misc",
+        "ingredients": [{"item": "minecraft:book"}, {"item": "minecraft:redstone"}, {"item": "minecraft:iron_ingot"}],
+        "result": {"id": "farmbuilder:farm_book", "count": 1}})
+    write_json(RECIPES / "build_chest.json", {
+        "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PIP", "ICI", "PIP"],
+        "key": {"P": {"tag": "minecraft:planks"}, "I": {"item": "minecraft:iron_ingot"}, "C": {"item": "minecraft:chest"}},
+        "result": {"id": "farmbuilder:build_chest", "count": 1}})
+    write_json(ASSETS / "blockstates/build_chest.json", {"variants": {"": {"model": "farmbuilder:block/build_chest"}}})
+    write_json(ASSETS / "models/block/build_chest.json", {"parent": "minecraft:block/cube_bottom_top", "textures": {
+        "top": "farmbuilder:block/build_chest_top", "side": "farmbuilder:block/build_chest_side", "bottom": "minecraft:block/oak_planks"}})
+    write_json(ASSETS / "models/item/build_chest.json", {"parent": "farmbuilder:block/build_chest"})
+    write_json(ASSETS / "models/item/farm_book.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "farmbuilder:item/farm_book"}})
+    write_json(ROOT / "data/farmbuilder/loot_table/blocks/build_chest.json", {"type": "minecraft:block", "pools": [{
+        "rolls": 1, "entries": [{"type": "minecraft:item", "name": "farmbuilder:build_chest"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    write_json(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"values": ["farmbuilder:build_chest"]})
+    print("resources:", len(TYPES), "types,", len(RATES), "sizes")
 
 
 if __name__ == "__main__":
