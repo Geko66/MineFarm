@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["IPI", "RCR", "IOI"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "minecraft:piston" },
+    "R": { "item": "minecraft:redstone" },
+    "C": { "item": "minecraft:crafting_table" },
+    "O": { "item": "minecraft:observer" }
+  },
+  "result": { "id": "farmbuilder:farm_builder", "count": 1 }
+}

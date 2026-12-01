@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "farmbuilder",
+  "version": "${version}",
+  "name": "Farm Builder",
+  "description": "Construye granjas automáticas de farmeo a partir de planos.",
+  "authors": ["AI Company"],
+  "license": "MIT",
+  "icon": "assets/farmbuilder/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.farmbuilder.fabric.FarmBuilderFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

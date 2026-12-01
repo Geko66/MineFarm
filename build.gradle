@@ -1,0 +1,6 @@
+// Proyecto multiloader: el código común (common/) se compila dentro de cada cargador.
+// Loom 1.17.x es la última versión que se ejecuta con Java 21 (1.18+ exige Java 25).
+plugins {
+    id 'fabric-loom' version '1.17.21' apply false
+    id 'net.neoforged.moddev' version '2.0.149' apply false
+}

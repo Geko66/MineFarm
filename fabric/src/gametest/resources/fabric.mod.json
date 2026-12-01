@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "farmbuilder-gametest",
+  "version": "0.0.0",
+  "name": "Farm Builder GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.farmbuilder.fabric.test.FarmGameTests"]
+  },
+  "depends": { "farmbuilder": "*", "fabric-api": "*" }
+}

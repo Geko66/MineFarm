@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "farmbuilder"
+version = "${version}"
+displayName = "Farm Builder"
+authors = "AI Company"
+logoFile = "assets/farmbuilder/icon.png"
+description = '''Construye granjas automáticas de farmeo a partir de planos.'''
+
+[[dependencies.farmbuilder]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.farmbuilder]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
