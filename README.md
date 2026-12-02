@@ -1,8 +1,8 @@
 # MineFarm — Farm Builder (constructor de granjas)
 
 Mod de Minecraft Java **1.21.1** para **Fabric** y **NeoForge** que construye automáticamente granjas de farmeo.
-Eliges la granja en un libro, ves una vista previa en fantasma y un **minion constructor** la levanta bloque a bloque
-con los materiales de tu cofre.
+Eliges la granja en un libro, ves una vista previa en fantasma y los **minions constructores** la levantan bloque a
+bloque con los materiales de tu cofre. Puedes añadir **granjas propias con datapacks** ([cómo](docs/DATAPACKS.md)).
 
 ![Todas las granjas](docs/img/00_todas.jpg)
 
@@ -21,17 +21,24 @@ con los materiales de tu cofre.
    miras**. Agachado + clic derecho: materiales y contorno de la granja con partículas.
 4. Aparece la **vista previa**: la granja en fantasma (bloques azulados translúcidos) y un letrero encima del constructor
    con el progreso y lo que falta.
-5. Pon el **cofre de obra** pegado al constructor con los materiales. El **minion** sale volando, lleva cada bloque hasta
-   su sitio y lo coloca; el fantasma se va rellenando.
+5. Pon el **cofre de obra** pegado al constructor con los materiales. Los **minions** salen volando, llevan cada bloque
+   hasta su sitio y lo colocan; el fantasma se va rellenando. Trabajan **1 minion en las pequeñas, 2 en las medianas y
+   3 en las grandes**: vuelan a la vez, pero los bloques se colocan siempre en el orden del plan.
    - El **agua** no se gasta (es renovable): basta con tener un cubo de agua en el cofre. La **lava** sí se gasta.
-   - **Mobs** (aldeanos, zombi, gallinas, endermite): tráelos a menos de 8 bloques del constructor y el minion los coloca.
-6. Al terminar, el minion desaparece y el constructor te devuelve su bloque. En **creativo** la obra es instantánea,
-   sin minion, y los mobs aparecen solos.
+   - **Mobs** (aldeanos, zombi, gallinas, endermite): tráelos a menos de 8 bloques del constructor y se colocan solos.
+6. Al terminar, los minions desaparecen y el constructor te devuelve su bloque. En **creativo** la obra es instantánea,
+   sin minions, y los mobs aparecen solos.
+
+## Granjas propias (datapacks)
+Cada granja es un JSON en `data/<espacio>/farmbuilder/farms/` de un datapack: nombre, dimensión, tamaños y, para cada
+tamaño, una paleta de caracteres y las capas de abajo arriba. Tras `/reload` aparece en el menú del libro (marcada con ✦)
+y se construye igual que las incluidas. El servidor la manda a los jugadores: los clientes no necesitan el datapack.
+Formato, límites y un ejemplo listo para copiar: **[docs/DATAPACKS.md](docs/DATAPACKS.md)**.
 
 Seguridad: el constructor **nunca destruye entidades de bloque** (cofres, hornos…) ni bloques más duros que el hierro.
 Si los hay en la zona, rechaza la obra e indica dónde están.
 
-## Granjas (v0.4)
+## Granjas incluidas
 Producción estimada por hora. Cultivos: calculada con la mecánica de ticks aleatorios (randomTickSpeed 3).
 Mobs con aparición natural: **orientativa**. Depende mucho del entorno y no se puede medir en las pruebas (ver más abajo).
 
@@ -87,7 +94,7 @@ Mobs con aparición natural: **orientativa**. Depende mucho del entorno y no se 
 ```
 gradlew :fabric:runGametest
 ```
-Arranca un servidor sin ventana y ejecuta 12 pruebas:
+Arranca un servidor sin ventana y ejecuta 19 pruebas:
 - **Cultivos (caña, sandía, calabaza girada al este, kelp en dos rondas, bambú):** el constructor levanta la granja,
   se simula el crecimiento igual que lo hace el juego y se comprueba la cosecha en el cofre.
 - **Asador de pollo:** se aceleran la puesta y el crecimiento, y tiene que salir pollo asado.
@@ -96,8 +103,12 @@ Arranca un servidor sin ventana y ejecuta 12 pruebas:
   y se comprueba la cadena entera: cebo, caída, muerte y botín. También que el huevo / el endermite siguen intactos.
 - **Granjero (zanahoria y trigo):** cultivos maduros; el granjero cosecha, replanta y la cosecha llega al cofre.
 - **Criadero:** los adultos crían, el bebé cae al foso y esa noche suelta su cama.
-- **Supervivencia:** el minion construye la granja desde el cofre de obra, gasta exactamente la lista de materiales (no el cubo de agua) y desaparece al terminar.
-- **Catálogo:** los 39 tamaños generan plantilla, plan y lista de materiales válidos.
+- **Supervivencia:** los minions construyen la granja desde el cofre de obra, gastan exactamente la lista de materiales
+  (no el cubo de agua) y desaparecen al terminar. Pequeña con 1 minion; mediana con 2 trabajando a la vez (comprobado
+  bloque a bloque contra la plantilla); y una granja de datapack mediana.
+- **Datapacks:** la granja del datapack de pruebas se carga, sale en el catálogo y se construye girada al este; el lector
+  rechaza con un mensaje claro los JSON mal hechos y los bloques prohibidos (bloques de comandos, piedra base, generadores).
+- **Catálogo:** los 39 tamaños incluidos (y los de datapacks) generan plantilla, plan y lista de materiales válidos.
 
 Resultado actual: **15/15 en 5 rondas seguidas**. Las pruebas están en `fabric/src/gametest` y no se incluyen en el JAR.
 
@@ -112,14 +123,16 @@ solo se ejecutan en Fabric.
 ```
 common/    código y recursos compartidos (solo clases vanilla, mapeos oficiales de Mojang)
   farm/FarmTemplate     plantilla en coordenadas locales (mirando al norte)
-  farm/FarmTemplates    catálogo: tipos de granja y sus tamaños
+  farm/FarmTemplates    catálogo: tipos de granja y sus tamaños (incluidas + datapacks), minions por tamaño
+  farm/FarmJson         lector de granjas en JSON (formato en docs/DATAPACKS.md) con límites y bloques prohibidos
+  farm/FarmDataLoader   recarga de datapacks (/reload) y paquete para los clientes
   farm/design/          diseños: CropFarms, AnimalFarms, MobFarms (+ Parts: estados de bloque)
   farm/FarmPlan         giro, plan de obra (despejar → macizos → frágiles → mobs), materiales
   farm/FarmEntities     mobs de la granja: se generan (creativo) o se capturan cerca del constructor
-  block/                constructor (+ obra con minion y sincronización) y cofre de obra
+  block/                constructor (+ obra con varios minions en orden y sincronización) y cofre de obra
   entity/MinionEntity   minion constructor (vuela con el bloque hasta su sitio)
   item/FarmBookItem     libro de granjas: elegir granja, asignarla al constructor, info y contorno
-  network/              paquete de elección del libro (cliente → servidor)
+  network/              elección del libro (cliente → servidor) y granjas de datapacks (servidor → cliente)
   client/               menú del libro, vista previa fantasma + letrero, modelo y renderizador del minion
 common/src/showcase/    escaparate común a los dos cargadores (fotos de la guía)
 fabric/    puntos de entrada Fabric (Loom) + pruebas GameTest + escaparate
@@ -134,10 +147,11 @@ Requiere JDK 21. La primera vez Gradle descarga Minecraft, los mapeos y las depe
 ```
 gradlew build
 ```
-Resultado: `fabric/build/libs/farmbuilder-fabric-1.21.1-0.4.0.jar` y `neoforge/build/libs/farmbuilder-neoforge-1.21.1-0.4.0.jar`.
+Resultado: `fabric/build/libs/farmbuilder-fabric-1.21.1-0.5.0.jar` y `neoforge/build/libs/farmbuilder-neoforge-1.21.1-0.5.0.jar`.
 
 ## Versiones (verificadas en los Maven oficiales el 2026-11-30)
 Fabric Loader 0.20.1 · Fabric API 0.116.18+1.21.1 · Loom 1.17.21 (última que funciona con Java 21) · NeoForge 21.1.268 · ModDevGradle 2.0.149.
 
 ## Hoja de ruta
-- **v0.5:** plantillas como JSON en datapacks (granjas personalizadas) y varios minions en las granjas grandes.
+- **v0.5 (hecho):** granjas propias en JSON con datapacks y varios minions a la vez en las granjas medianas y grandes.
+- **Siguiente:** probar con servidor dedicado y cliente separados; medir los ritmos de aparición natural con un jugador.

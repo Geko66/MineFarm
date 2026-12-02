@@ -84,6 +84,10 @@ public class FarmBookItem extends Item {
             return InteractionResult.FAIL;
         }
         FarmTemplate template = FarmTemplates.get(id);
+        if (template == null) { // granja de un datapack que ya no está
+            player.displayClientMessage(Component.translatable("farmbuilder.msg.choose_first").withStyle(ChatFormatting.YELLOW), false);
+            return InteractionResult.FAIL;
+        }
         Direction facing = ctx.getHorizontalDirection();
         BlockPos builderPos = ctx.getClickedPos();
 
@@ -117,7 +121,7 @@ public class FarmBookItem extends Item {
     private static void showInfo(Player player, String id, FarmTemplate t) {
         player.displayClientMessage(Component.translatable("farmbuilder.msg.info", FarmTemplates.displayName(id), t.sizeX(), t.sizeY(), t.sizeZ())
                 .withStyle(ChatFormatting.GOLD), false);
-        player.displayClientMessage(Component.translatable("farmbuilder.msg.rate", Component.translatable("farmbuilder.rate." + id))
+        player.displayClientMessage(Component.translatable("farmbuilder.msg.rate", FarmTemplates.rate(id))
                 .withStyle(ChatFormatting.AQUA), false);
         for (Map.Entry<Item, Integer> e : FarmPlan.billOfMaterials(t).entrySet()) {
             player.displayClientMessage(Component.translatable("farmbuilder.msg.material", e.getValue(), new ItemStack(e.getKey()).getHoverName()), false);
@@ -151,7 +155,7 @@ public class FarmBookItem extends Item {
         String id = selectedTemplate(stack);
         if (id != null) {
             tooltip.add(Component.translatable("farmbuilder.tooltip.selected", FarmTemplates.displayName(id)).withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable("farmbuilder.tooltip.rate", Component.translatable("farmbuilder.rate." + id)).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("farmbuilder.tooltip.rate", FarmTemplates.rate(id)).withStyle(ChatFormatting.AQUA));
         } else {
             tooltip.add(Component.translatable("farmbuilder.tooltip.none_selected").withStyle(ChatFormatting.YELLOW));
         }

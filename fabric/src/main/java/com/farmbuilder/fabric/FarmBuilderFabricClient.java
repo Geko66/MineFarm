@@ -6,6 +6,7 @@ import com.farmbuilder.client.BuilderRenderer;
 import com.farmbuilder.client.FarmBookScreen;
 import com.farmbuilder.client.MinionModel;
 import com.farmbuilder.client.MinionRenderer;
+import com.farmbuilder.network.SyncFarmsPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
@@ -21,6 +22,8 @@ public class FarmBuilderFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(MinionModel.LAYER, MinionModel::createLayer);
         EntityRendererRegistry.register(ModContent.MINION, MinionRenderer::new);
         Platform.sendToServer = ClientPlayNetworking::send;
+        ClientPlayNetworking.registerGlobalReceiver(SyncFarmsPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> SyncFarmsPayload.handle(payload)));
         Platform.openFarmBook = stack -> Minecraft.getInstance().setScreen(new FarmBookScreen(stack));
     }
 }

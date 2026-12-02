@@ -7,6 +7,9 @@ import com.farmbuilder.farm.design.VillagerFarms;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,16 +23,44 @@ import java.util.function.Function;
 public final class FarmTemplates {
     public static final String SMALL = "small", MEDIUM = "medium", LARGE = "large";
 
-    /** @param dimension "overworld", "nether" o "end": dónde funciona la granja. */
-    public record FarmType(String id, List<String> sizes, String dimension, Function<String, FarmTemplate> factory) {
+    public static final List<String> SIZES = List.of(SMALL, MEDIUM, LARGE);
+
+    /** Textos de una granja de datapack (sin traducción: el autor los escribe tal cual). */
+    public record CustomInfo(String name, String where, Map<String, String> rates) {}
+
+    /**
+     * @param dimension "overworld", "nether" o "end": dónde funciona la granja.
+     * @param custom    null en las granjas incluidas (textos traducidos); textos literales en las de datapack.
+     */
+    public record FarmType(String id, List<String> sizes, String dimension, Function<String, FarmTemplate> factory,
+                           @Nullable CustomInfo custom) {
         public String defaultSize() { return sizes.get(0); }
+
+        public boolean isCustom() { return custom != null; }
+
+        public Component name() {
+            return custom != null ? Component.literal(custom.name()) : Component.translatable("farmbuilder.farm." + id);
+        }
+
+        public Component where() {
+            if (custom == null) return Component.translatable("farmbuilder.where." + id);
+            return custom.where().isEmpty() ? Component.translatable("farmbuilder.where.custom") : Component.literal(custom.where());
+        }
+
+        public Component rate(String size) {
+            if (custom == null) return Component.translatable("farmbuilder.rate." + id + "_" + size);
+            String r = custom.rates().getOrDefault(size, "");
+            return r.isEmpty() ? Component.translatable("farmbuilder.rate.unknown") : Component.literal(r);
+        }
     }
 
     private static final Map<String, FarmType> TYPES = new LinkedHashMap<>();
     private static final Map<String, FarmTemplate> CACHE = new LinkedHashMap<>();
+    /** Granjas de datapacks: se sustituyen enteras en cada recarga (y en el cliente, al recibirlas del servidor). */
+    private static volatile Map<String, FarmType> custom = Map.of();
 
     private static void type(String id, String dimension, Map<String, Function<String, FarmTemplate>> bySize) {
-        TYPES.put(id, new FarmType(id, List.copyOf(bySize.keySet()), dimension, size -> bySize.get(size).apply(id + "_" + size)));
+        TYPES.put(id, new FarmType(id, List.copyOf(bySize.keySet()), dimension, size -> bySize.get(size).apply(id + "_" + size), null));
     }
 
     private static Map<String, Function<String, FarmTemplate>> sizes(Function<String, FarmTemplate> s, Function<String, FarmTemplate> m,
@@ -68,9 +99,36 @@ public final class FarmTemplates {
 
     private FarmTemplates() {}
 
-    public static List<FarmType> types() { return List.copyOf(TYPES.values()); }
+    /** Las incluidas y después las de datapacks. */
+    public static List<FarmType> types() {
+        List<FarmType> all = new ArrayList<>(TYPES.values());
+        all.addAll(custom.values());
+        return List.copyOf(all);
+    }
 
-    public static FarmType type(String typeId) { return TYPES.get(typeId); }
+    @Nullable
+    public static FarmType type(String typeId) {
+        FarmType t = TYPES.get(typeId);
+        return t != null ? t : custom.get(typeId);
+    }
+
+    /** Sustituye las granjas de datapacks. Los ids llevan espacio de nombres ("mipack:mi_granja"): no chocan con las incluidas. */
+    public static void setCustom(List<FarmType> types) {
+        Map<String, FarmType> map = new LinkedHashMap<>();
+        for (FarmType t : types) if (!TYPES.containsKey(t.id())) map.put(t.id(), t);
+        custom = Map.copyOf(map);
+    }
+
+    public static List<FarmType> customTypes() { return List.copyOf(custom.values()); }
+
+    /** Minions que trabajan a la vez: uno en las pequeñas, dos en las medianas y tres en las grandes. */
+    public static int workers(String templateId) {
+        return switch (sizeOf(templateId)) {
+            case LARGE -> 3;
+            case MEDIUM -> 2;
+            default -> 1;
+        };
+    }
 
     public static String templateId(String typeId, String size) { return typeId + "_" + size; }
 
@@ -85,7 +143,12 @@ public final class FarmTemplates {
         return i < 0 ? "" : templateId.substring(i + 1);
     }
 
+    @Nullable
     public static synchronized FarmTemplate get(String templateId) {
+        FarmType customType = custom.get(typeOf(templateId));
+        if (customType != null) { // ya construidas al leer el JSON
+            return customType.sizes().contains(sizeOf(templateId)) ? customType.factory().apply(sizeOf(templateId)) : null;
+        }
         FarmTemplate cached = CACHE.get(templateId);
         if (cached != null) return cached;
         FarmType type = TYPES.get(typeOf(templateId));
@@ -97,7 +160,14 @@ public final class FarmTemplates {
 
     /** "Granja de hierro (grande)". */
     public static Component displayName(String templateId) {
-        return Component.translatable("farmbuilder.farm_sized", Component.translatable("farmbuilder.farm." + typeOf(templateId)),
-                Component.translatable("farmbuilder.size." + sizeOf(templateId)));
+        FarmType type = type(typeOf(templateId));
+        Component name = type != null ? type.name() : Component.literal(typeOf(templateId));
+        return Component.translatable("farmbuilder.farm_sized", name, Component.translatable("farmbuilder.size." + sizeOf(templateId)));
+    }
+
+    /** Producción por hora de una plantilla ("iron_large"). */
+    public static Component rate(String templateId) {
+        FarmType type = type(typeOf(templateId));
+        return type != null ? type.rate(sizeOf(templateId)) : Component.translatable("farmbuilder.rate.unknown");
     }
 }

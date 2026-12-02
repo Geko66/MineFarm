@@ -146,6 +146,14 @@ public final class FarmPlan {
      * puede, DONE si está listo. Lo usa el minion: solo vuela cuando el paso está listo, y lo ejecuta al llegar.
      */
     public static Result check(ServerLevel level, BlockPos builderPos, Step step, boolean free) {
+        return check(level, builderPos, step, free, Map.of());
+    }
+
+    /**
+     * Igual, descontando lo que llevan en la mano otros minions que aún no han llegado ({@code reserved}): si el cofre
+     * tiene 2 bloques y dos minions ya van con uno cada uno, un tercero no sale.
+     */
+    public static Result check(ServerLevel level, BlockPos builderPos, Step step, boolean free, Map<Item, Integer> reserved) {
         BlockState current = level.getBlockState(step.pos());
         switch (step.kind()) {
             case CLEAR -> {
@@ -174,7 +182,7 @@ public final class FarmPlan {
                         }
                     } else {
                         ItemStack need = requiredItem(step.target());
-                        if (!need.isEmpty() && count(level, builderPos, need.getItem()) < 1) {
+                        if (!need.isEmpty() && count(level, builderPos, need.getItem()) - reserved.getOrDefault(need.getItem(), 0) < 1) {
                             return Result.waiting(Component.translatable("farmbuilder.status.missing", need.getHoverName()));
                         }
                     }

@@ -1,0 +1,37 @@
+{
+  "name": "Caña manual",
+  "where": "Cualquier lugar del mundo normal. Se cosecha a mano.",
+  "dimension": "overworld",
+  "sizes": {
+    "small": {
+      "rate": "~20 cañas/h",
+      "palette": {
+        "#": "minecraft:stone_bricks",
+        "S": "minecraft:sand",
+        "W": "minecraft:water",
+        "G": "minecraft:glass",
+        "C": "minecraft:sugar_cane"
+      },
+      "layers": [
+        ["#####", "#####", "#####"],
+        ["#####", "#SWS#", "#####"],
+        ["GGGGG", "GC.CG", "GGGGG"]
+      ]
+    },
+    "medium": {
+      "rate": "~60 cañas/h",
+      "palette": {
+        "#": "minecraft:stone_bricks",
+        "S": "minecraft:sand",
+        "W": "minecraft:water",
+        "G": "minecraft:glass",
+        "C": "minecraft:sugar_cane"
+      },
+      "layers": [
+        ["###########", "###########", "###########"],
+        ["###########", "#SWSSWSSWS#", "###########"],
+        ["GGGGGGGGGGG", "GC.CC.CC.CG", "GGGGGGGGGGG"]
+      ]
+    }
+  }
+}

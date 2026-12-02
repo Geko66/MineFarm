@@ -46,6 +46,12 @@ public class MinionEntity extends Entity {
         this.entityData.set(CARRIED, carried.copyWithCount(1));
     }
 
+    /** Constructor al que pertenece (null en el cliente). */
+    @Nullable
+    public BlockPos builderPos() {
+        return builderPos;
+    }
+
     public boolean isBusy() {
         return target != null;
     }

@@ -54,7 +54,8 @@ public class FarmBookScreen extends Screen {
         int x0 = 12, y0 = 34;
         for (int i = scroll; i < Math.min(types.size(), scroll + rows); i++) {
             final int idx = i;
-            Component label = Component.translatable("farmbuilder.farm." + types.get(i).id());
+            Component label = types.get(i).name();
+            if (types.get(i).isCustom()) label = Component.literal("✦ ").append(label);
             if (i == selected) label = Component.literal("▶ ").append(label).withStyle(ChatFormatting.YELLOW);
             addRenderableWidget(Button.builder(label, b -> {
                 selected = idx;
@@ -99,11 +100,13 @@ public class FarmBookScreen extends Screen {
         String id = FarmTemplates.templateId(type.id(), size);
         FarmTemplate t = FarmTemplates.get(id);
         int px = 12 + LIST_W + 26, w = width - px - 14, y = 34;
-        g.drawString(font, Component.translatable("farmbuilder.farm." + type.id()).withStyle(ChatFormatting.BOLD), px, y, 0xFFFFFF);
+        g.drawString(font, type.name().copy().withStyle(ChatFormatting.BOLD), px, y, 0xFFFFFF);
+        if (type.isCustom()) g.drawString(font, Component.translatable("farmbuilder.book.custom", type.id()), px, y + 10, 0x9999FF);
         y = 80;
-        y = text(g, Component.translatable("farmbuilder.book.rate", Component.translatable("farmbuilder.rate." + id)), px, y, w, 0x7FDBFF);
+        y = text(g, Component.translatable("farmbuilder.book.rate", type.rate(size)), px, y, w, 0x7FDBFF);
         y = text(g, Component.translatable("farmbuilder.book.dims", t.sizeX(), t.sizeY(), t.sizeZ()), px, y, w, 0xDDDDDD);
-        y = text(g, Component.translatable("farmbuilder.where." + type.id()), px, y, w, 0xAAAAAA) + 4;
+        y = text(g, Component.translatable("farmbuilder.book.workers", FarmTemplates.workers(id)), px, y, w, 0xDDDDDD);
+        y = text(g, type.where(), px, y, w, 0xAAAAAA) + 4;
         g.drawString(font, Component.translatable("farmbuilder.book.materials").withStyle(ChatFormatting.GOLD), px, y, 0xFFFFFF);
         y += 11;
         int col = 0, colW = Math.max(150, w / 2);

@@ -3,6 +3,8 @@ package com.farmbuilder.fabric.test;
 import com.farmbuilder.FarmBuilder;
 import com.farmbuilder.ModContent;
 import com.farmbuilder.block.FarmBuilderBlockEntity;
+import com.farmbuilder.entity.MinionEntity;
+import com.farmbuilder.farm.FarmJson;
 import com.farmbuilder.farm.FarmPlan;
 import com.farmbuilder.farm.FarmTemplate;
 import com.farmbuilder.farm.FarmTemplates;
@@ -29,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
+import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -441,9 +444,26 @@ public class FarmGameTests implements FabricGameTest {
      */
     @GameTest(template = BIG, batch = "survival", timeoutTicks = 12000)
     public void survivalMinionBuildsFromBuildChest(GameTestHelper helper) {
+        survivalBuild(helper, new BlockPos(1, 1, 7), "sugar_cane_small", 1);
+    }
+
+    /** Mediana: trabajan dos minions a la vez y el resultado es el mismo (materiales exactos, granja completa). */
+    @GameTest(template = ARENA, batch = "survival_medium", timeoutTicks = 12000)
+    public void survivalMediumUsesTwoMinions(GameTestHelper helper) {
+        survivalBuild(helper, ARENA_BUILDER, "sugar_cane_medium", 2);
+    }
+
+    /** Una granja de datapack (mediana) construida en supervivencia por dos minions. */
+    @GameTest(template = BIG, batch = "survival_datapack", timeoutTicks = 12000)
+    public void survivalDatapackFarmUsesTwoMinions(GameTestHelper helper) {
+        survivalBuild(helper, new BlockPos(1, 1, 7), CUSTOM_FARM + "_medium", 2);
+    }
+
+    private void survivalBuild(GameTestHelper helper, BlockPos builderLocal, String templateId, int expectedMinions) {
         ServerLevel level = helper.getLevel();
-        BlockPos builder = helper.absolutePos(new BlockPos(1, 1, 7));
-        FarmTemplate template = FarmTemplates.get("sugar_cane_small");
+        BlockPos builder = helper.absolutePos(builderLocal);
+        FarmTemplate template = FarmTemplates.get(templateId);
+        if (template == null) helper.fail("no existe la granja " + templateId);
 
         BlockPos chestPos = builder.west();
         level.setBlockAndUpdate(chestPos, ModContent.BUILD_CHEST.defaultBlockState());
@@ -454,23 +474,29 @@ public class FarmGameTests implements FabricGameTest {
             int max = new ItemStack(e.getKey()).getMaxStackSize();
             while (left > 0) {
                 int n = Math.min(left, max);
+                if (slot >= chest.getContainerSize()) helper.fail("la lista de materiales no cabe en el cofre de obra");
                 chest.setItem(slot++, new ItemStack(e.getKey(), n));
                 left -= n;
             }
         }
-        if (slot > chest.getContainerSize()) helper.fail("la lista de materiales no cabe en el cofre de obra");
 
-        placeBuilder(level, builder, "sugar_cane_small", Direction.NORTH, false);
-        boolean[] minionSeen = {false};
+        placeBuilder(level, builder, templateId, Direction.NORTH, false);
+        int[] maxMinions = {0};
+        int[] maxFlying = {0};
+        long start = level.getGameTime();
+        AABB area = new AABB(builder).inflate(40);
         helper.onEachTick(() -> {
-            if (!level.getEntitiesOfClass(com.farmbuilder.entity.MinionEntity.class, new AABB(builder).inflate(16)).isEmpty()) minionSeen[0] = true;
+            List<MinionEntity> minions = level.getEntitiesOfClass(MinionEntity.class, area, m -> builder.equals(m.builderPos()));
+            maxMinions[0] = Math.max(maxMinions[0], minions.size());
+            maxFlying[0] = Math.max(maxFlying[0], (int) minions.stream().filter(MinionEntity::isBusy).count());
         });
         helper.succeedWhen(() -> {
-            if (level.getBlockState(builder).is(ModContent.FARM_BUILDER)) throw new GameTestAssertException("construyendo: " + status(level, builder));
-            if (!minionSeen[0]) helper.fail("la obra no la ha hecho el minion");
-            if (!level.getEntitiesOfClass(com.farmbuilder.entity.MinionEntity.class, new AABB(builder).inflate(16)).isEmpty()) {
-                throw new GameTestAssertException("el minion aún no se ha ido");
+            if (level.getBlockState(builder).is(ModContent.FARM_BUILDER)) {
+                throw new GameTestAssertException("construyendo: " + status(level, builder) + " | " + dump(level, builder, 1, 1, 1, 2, 1, 1, 1, 2, 1));
             }
+            if (maxMinions[0] != expectedMinions) helper.fail("minions: " + maxMinions[0] + " (se esperaban " + expectedMinions + ")");
+            if (expectedMinions > 1 && maxFlying[0] < 2) helper.fail("los minions no han trabajado a la vez");
+            if (!level.getEntitiesOfClass(MinionEntity.class, area, m -> builder.equals(m.builderPos())).isEmpty()) throw new GameTestAssertException("los minions aún no se han ido");
             int left = 0, waterBuckets = 0;
             StringBuilder leftovers = new StringBuilder();
             for (int i = 0; i < chest.getContainerSize(); i++) {
@@ -480,8 +506,74 @@ public class FarmGameTests implements FabricGameTest {
             }
             if (left != 0) helper.fail("sobran " + left + " materiales: " + leftovers);
             if (waterBuckets != 1) helper.fail("el cubo de agua no debería gastarse (cubos de agua: " + waterBuckets + ")");
-            FarmBuilder.LOGGER.info("[GameTest] supervivencia: el minion ha construido la granja; materiales gastados exactamente");
+            int wrong = 0;
+            for (Map.Entry<BlockPos, net.minecraft.world.level.block.state.BlockState> e : template.blocks().entrySet()) {
+                if (!level.getBlockState(FarmPlan.toWorld(builder, Direction.NORTH, e.getKey())).is(e.getValue().getBlock())) wrong++;
+            }
+            if (wrong > 0) helper.fail(wrong + " bloques no coinciden con la plantilla");
+            FarmBuilder.LOGGER.info("[GameTest] supervivencia {}: {} minion(s), hasta {} volando a la vez, {} ticks; materiales exactos",
+                    templateId, maxMinions[0], maxFlying[0], level.getGameTime() - start);
         });
+    }
+
+    // ------------------------------------------------------------------ granjas de datapacks
+
+    /** La del datapack de pruebas (src/gametest/resources/data/farmbuilder-gametest/farmbuilder/farms). */
+    private static final String CUSTOM_FARM = "farmbuilder-gametest:manual_cane";
+
+    /** La granja del datapack aparece en el catálogo y se construye girada (mirando al este) como las incluidas. */
+    @GameTest(template = BIG, batch = "datapack", timeoutTicks = 2000)
+    public void datapackFarmIsLoadedAndBuilds(GameTestHelper helper) {
+        FarmTemplates.FarmType type = FarmTemplates.type(CUSTOM_FARM);
+        if (type == null) helper.fail("la granja del datapack no se ha cargado");
+        if (!type.isCustom() || !type.sizes().equals(List.of("small", "medium"))) helper.fail("tipo mal leído: " + type.sizes());
+        if (!FarmTemplates.displayName(CUSTOM_FARM + "_small").getString().contains("Caña manual")) helper.fail("nombre mal leído");
+        ServerLevel level = helper.getLevel();
+        BlockPos builder = helper.absolutePos(new BlockPos(2, 1, 2));
+        placeBuilder(level, builder, CUSTOM_FARM + "_small", Direction.EAST, true);
+        helper.succeedWhen(() -> {
+            if (level.getBlockState(builder).is(ModContent.FARM_BUILDER)) throw new GameTestAssertException("construyendo: " + status(level, builder));
+            // Columna 1, capa 2, fila 1 = caña; columna 2, capa 1, fila 1 = agua (coordenadas de la plantilla, giradas al este).
+            if (!level.getBlockState(FarmPlan.toWorld(builder, Direction.EAST, new BlockPos(1, 2, 1))).is(Blocks.SUGAR_CANE)) helper.fail("falta la caña");
+            if (!level.getBlockState(FarmPlan.toWorld(builder, Direction.EAST, new BlockPos(2, 1, 1))).is(Blocks.WATER)) helper.fail("falta el agua");
+            if (!level.getBlockState(FarmPlan.toWorld(builder, Direction.EAST, new BlockPos(0, 0, 0))).is(Blocks.STONE_BRICKS)) helper.fail("falta el borde");
+            FarmBuilder.LOGGER.info("[GameTest] datapack: {} cargada y construida mirando al este", CUSTOM_FARM);
+        });
+    }
+
+    /** El lector rechaza con un mensaje claro los JSON mal hechos o con bloques prohibidos. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "datapack_errors")
+    public void invalidDatapackFarmsAreRejected(GameTestHelper helper) {
+        String ok = "{\"name\":\"x\",\"sizes\":{\"small\":{\"palette\":{\"#\":\"%s\"},\"layers\":[[\"#\"]]}}}";
+        String[][] bad = {
+                {String.format(ok, "minecraft:command_block"), "no permitido"},
+                {String.format(ok, "minecraft:bedrock"), "no permitido"},
+                {String.format(ok, "minecraft:spawner"), "no permitido"},
+                {String.format(ok, "minecraft:no_existe"), "no válido"},
+                {"{\"sizes\":{}}", "name"},
+                {"{\"name\":\"x\",\"sizes\":{\"huge\":{}}}", "tamaño"},
+                {"{\"name\":\"x\",\"sizes\":{\"small\":{\"palette\":{\"#\":\"minecraft:stone\"},\"layers\":[[\"#X\"]]}}}", "paleta"},
+                {"{\"name\":\"x\",\"sizes\":{\"small\":{\"origin\":[0,0,-2],\"palette\":{\"#\":\"minecraft:stone\"},\"layers\":[[\"#\"]]}}}", "detrás"},
+        };
+        for (String[] c : bad) {
+            try {
+                FarmJson.parse("test:bad", JsonParser.parseString(c[0]).getAsJsonObject());
+                helper.fail("debería rechazarse: " + c[0]);
+            } catch (IllegalArgumentException e) {
+                if (!e.getMessage().contains(c[1])) helper.fail("mensaje inesperado para " + c[0] + ": " + e.getMessage());
+            }
+        }
+        // Y uno correcto: estados con propiedades, entidades y origen.
+        FarmTemplates.FarmType t = FarmJson.parse("test:good", JsonParser.parseString(
+                "{\"name\":\"Buena\",\"dimension\":\"nether\",\"sizes\":{\"large\":{\"origin\":[-1,0,0],"
+                        + "\"palette\":{\"H\":\"minecraft:hopper[facing=east]\"},\"layers\":[[\"H.H\"]],"
+                        + "\"entities\":[{\"pos\":[1,0,0],\"kind\":\"zombie\"}]}}}").getAsJsonObject());
+        FarmTemplate tpl = t.factory().apply("large");
+        if (!t.dimension().equals("nether") || tpl.blocks().size() != 2 || tpl.entities().size() != 1 || tpl.min().getX() != -1) {
+            helper.fail("granja correcta mal leída");
+        }
+        if (FarmTemplates.workers("test:good_large") != 3) helper.fail("las grandes llevan 3 minions");
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ utilidades

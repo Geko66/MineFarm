@@ -368,10 +368,10 @@ public class ShowcaseDriver {
                 o.addProperty("size", size);
                 o.addProperty("dimension", type.dimension());
                 o.addProperty("name", FarmTemplates.displayName(id).getString());
-                o.addProperty("farm", Component.translatable("farmbuilder.farm." + type.id()).getString());
+                o.addProperty("farm", type.name().getString());
                 o.addProperty("sizeName", Component.translatable("farmbuilder.size." + size).getString());
-                o.addProperty("rate", Component.translatable("farmbuilder.rate." + id).getString());
-                o.addProperty("where", Component.translatable("farmbuilder.where." + type.id()).getString());
+                o.addProperty("rate", FarmTemplates.rate(id).getString());
+                o.addProperty("where", type.where().getString());
                 o.addProperty("dims", t.sizeX() + " × " + t.sizeY() + " × " + t.sizeZ());
                 o.addProperty("blueprint", new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM
                         .get(FarmBuilder.id("blueprint_" + type.id()))).getHoverName().getString());
