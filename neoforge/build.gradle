@@ -10,9 +10,17 @@ java {
     withSourcesJar()
 }
 
-sourceSets.main {
-    java.srcDir '../common/src/main/java'
-    resources.srcDir '../common/src/main/resources'
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        resources.srcDir '../common/src/main/resources'
+    }
+    // Escaparate (solo desarrollo; no va en el JAR): el mismo que en Fabric, para probar NeoForge dentro del juego.
+    showcase {
+        java.srcDir '../common/src/showcase/java'
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
 }
 
 neoForge {
@@ -20,9 +28,17 @@ neoForge {
     runs {
         client { client() }
         server { server() }
+        // gradlew :neoforge:runShowcase → cliente que construye las granjas, hace las capturas y se cierra
+        showcase {
+            client()
+            sourceSet = sourceSets.showcase
+            gameDirectory = project.file('build/showcase')
+            programArguments.addAll('--width', '1600', '--height', '900')
+        }
     }
     mods {
         farmbuilder { sourceSet sourceSets.main }
+        farmbuilder_showcase { sourceSet sourceSets.showcase }
     }
 }
 

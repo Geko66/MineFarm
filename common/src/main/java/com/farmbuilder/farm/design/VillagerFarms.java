@@ -86,11 +86,13 @@ public final class VillagerFarms {
         // Recinto: base maciza x1..9, z3..10, hasta y2; interior x2..8, z4..9.
         b.fill(1, 1, 3, 9, 2, 10, wall);
         b.fill(2, 2, 4, 6, 2, 8, of(Blocks.FARMLAND));
-        b.set(2, 2, 4, of(Blocks.STONE_BRICK_SLAB).setValue(SlabBlock.WATERLOGGED, true));
+        // Losa con agua dentro del campo, rodeada de tierra de cultivo: en una esquina tocaba el borde abierto y el agua
+        // se salía al foso. Desde aquí hidrata los 5×5 (alcance 4).
+        b.set(4, 2, 5, of(Blocks.STONE_BRICK_SLAB).setValue(SlabBlock.WATERLOGGED, true));
         b.set(4, 2, 6, of(Blocks.COMPOSTER));
         for (int x = 2; x <= 6; x++) {
             for (int z = 4; z <= 8; z++) {
-                if ((x == 2 && z == 4) || (x == 4 && z == 6)) continue;
+                if ((x == 4 && z == 5) || (x == 4 && z == 6)) continue;
                 b.set(x, 3, z, of(Blocks.CARROTS));
             }
         }

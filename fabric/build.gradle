@@ -23,6 +23,7 @@ sourceSets {
     // Escaparate: construye todas las granjas en un mundo plano y hace las capturas de la documentación.
     // Solo para desarrollo; no se incluye en el JAR del mod.
     showcase {
+        java.srcDir '../common/src/showcase/java'
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }

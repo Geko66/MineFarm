@@ -101,8 +101,12 @@ Arranca un servidor sin ventana y ejecuta 12 pruebas:
 
 Resultado actual: **15/15 en 5 rondas seguidas**. Las pruebas están en `fabric/src/gametest` y no se incluyen en el JAR.
 
-**Qué NO está medido:** los ritmos de aparición natural (hierro aparte, que sí se prueba con la mecánica real) y la versión NeoForge en el juego
-(comparte todo el código de juego; solo cambia el registro, y compila).
+**NeoForge dentro del juego:** el escaparate (`gradlew :neoforge:runShowcase`, el mismo que en Fabric) abre un cliente
+NeoForge real, construye las 13 granjas con el constructor y el minion, dibuja la vista previa, abre el menú del libro y
+comprueba el paquete de red (el cliente elige una granja y el servidor la guarda en el libro). Las GameTest automáticas
+solo se ejecutan en Fabric.
+
+**Qué NO está medido:** los ritmos de aparición natural (hierro aparte, que sí se prueba con la mecánica real).
 
 ## Arquitectura
 ```
@@ -112,12 +116,17 @@ common/    código y recursos compartidos (solo clases vanilla, mapeos oficiales
   farm/design/          diseños: CropFarms, AnimalFarms, MobFarms (+ Parts: estados de bloque)
   farm/FarmPlan         giro, plan de obra (despejar → macizos → frágiles → mobs), materiales
   farm/FarmEntities     mobs de la granja: se generan (creativo) o se capturan cerca del constructor
-  block/                bloque constructor + block entity (guarda solo el índice del paso)
-  item/BlueprintItem    plano: tamaño, info, contorno, colocación
-fabric/    punto de entrada Fabric (Loom) + pruebas GameTest
-neoforge/  punto de entrada NeoForge (ModDevGradle)
-tools/gen_textures.py   texturas 16×16 (sin dependencias)
-tools/gen_resources.py  textos en/es, ritmos, modelos y recetas de los planos
+  block/                constructor (+ obra con minion y sincronización) y cofre de obra
+  entity/MinionEntity   minion constructor (vuela con el bloque hasta su sitio)
+  item/FarmBookItem     libro de granjas: elegir granja, asignarla al constructor, info y contorno
+  network/              paquete de elección del libro (cliente → servidor)
+  client/               menú del libro, vista previa fantasma + letrero, modelo y renderizador del minion
+common/src/showcase/    escaparate común a los dos cargadores (fotos de la guía)
+fabric/    puntos de entrada Fabric (Loom) + pruebas GameTest + escaparate
+neoforge/  puntos de entrada NeoForge (ModDevGradle) + escaparate
+tools/gen_textures.py   texturas (sin dependencias)
+tools/gen_resources.py  textos en/es, ritmos, modelos y recetas
+tools/gen_guide.py      docs/GUIA.md y docs/img a partir del escaparate (necesita Pillow)
 ```
 
 ## Compilar
@@ -131,5 +140,4 @@ Resultado: `fabric/build/libs/farmbuilder-fabric-1.21.1-0.4.0.jar` y `neoforge/b
 Fabric Loader 0.20.1 · Fabric API 0.116.18+1.21.1 · Loom 1.17.21 (última que funciona con Java 21) · NeoForge 21.1.268 · ModDevGradle 2.0.149.
 
 ## Hoja de ruta
-- **v0.4:** plantillas como JSON en datapacks (granjas personalizadas), vista previa fantasma en el cliente y prueba de
-  la versión NeoForge dentro del juego.
+- **v0.5:** plantillas como JSON en datapacks (granjas personalizadas) y varios minions en las granjas grandes.

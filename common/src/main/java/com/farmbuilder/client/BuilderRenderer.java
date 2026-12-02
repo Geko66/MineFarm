@@ -55,8 +55,10 @@ public class BuilderRenderer implements BlockEntityRenderer<FarmBuilderBlockEnti
     public void render(FarmBuilderBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
         if (level == null) return;
-        label(be, pose, buffers);
-        if (!be.hasFarm()) return;
+        if (!be.hasFarm()) {
+            label(be, pose, buffers);
+            return;
+        }
 
         Cache c = cache.get(be);
         long now = level.getGameTime();
@@ -71,6 +73,7 @@ public class BuilderRenderer implements BlockEntityRenderer<FarmBuilderBlockEnti
             blocks.renderSingleBlock(g.state(), pose, ghostBuffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
+        label(be, pose, buffers); // al final: así los bloques fantasma no lo tapan
     }
 
     /** Bloques de la plantilla que aún no están puestos en el mundo, con su desplazamiento respecto al constructor. */

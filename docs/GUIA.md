@@ -469,8 +469,8 @@ En **creativo** la obra es instantánea, sin minion, y los mobs aparecen solos.
 | Ladrillos de piedra | 269 |
 | Valla de roble | 54 |
 | Farol | 8 |
-| Losa de ladrillos de piedra | 31 |
 | Tierra | 23 |
+| Losa de ladrillos de piedra | 31 |
 | Compostador | 1 |
 | Zanahoria | 23 |
 | Cama roja | 6 |
